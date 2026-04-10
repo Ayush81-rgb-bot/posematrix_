@@ -1,0 +1,83 @@
+import React from 'react';
+import type { PostureAnalysis } from '../types/posture';
+import { SLOUCH_NECK_THRESHOLD } from '../types/posture';
+
+interface PostureMetricsProps {
+  analysis: PostureAnalysis | null;
+  isDetecting: boolean;
+}
+
+export const PostureMetrics: React.FC<PostureMetricsProps> = ({ analysis, isDetecting }) => {
+  if (!isDetecting) return null;
+
+  return (
+    <div className="metrics-panel">
+      <h3 className="metrics-panel__title">Live Metrics</h3>
+
+      {!analysis ? (
+        <div className="metrics-panel__no-data">
+          <div className="metrics-panel__spinner" />
+          <span>Detecting pose...</span>
+        </div>
+      ) : (
+        <div className="metrics-panel__grid">
+          <MetricCard
+            label="Neck Angle"
+            value={`${analysis.neckAngle.toFixed(1)}°`}
+            threshold={`threshold: ${SLOUCH_NECK_THRESHOLD}°`}
+            status={analysis.isSlouchingNeck ? 'warning' : 'good'}
+            progress={Math.min((analysis.neckAngle / 45) * 100, 100)}
+          />
+          <MetricCard
+            label="Shoulder Tilt"
+            value={`${analysis.shoulderAngle.toFixed(1)}`}
+            threshold="threshold: 15"
+            status={analysis.isSlouchingShoulder ? 'warning' : 'good'}
+            progress={Math.min((analysis.shoulderAngle / 30) * 100, 100)}
+          />
+          <MetricCard
+            label="Confidence"
+            value={`${(analysis.confidence * 100).toFixed(0)}%`}
+            threshold="detection quality"
+            status={analysis.confidence > 0.7 ? 'good' : 'neutral'}
+            progress={analysis.confidence * 100}
+          />
+          <div className="metric-card metric-card--status">
+            <span className="metric-card__label">Overall</span>
+            <div
+              className={`metric-card__badge ${
+                analysis.isSlouchingNeck || analysis.isSlouchingShoulder
+                  ? 'metric-card__badge--bad'
+                  : 'metric-card__badge--good'
+              }`}
+            >
+              {analysis.isSlouchingNeck || analysis.isSlouchingShoulder ? 'Slouching' : 'Good'}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface MetricCardProps {
+  label: string;
+  value: string;
+  threshold: string;
+  status: 'good' | 'warning' | 'neutral';
+  progress: number;
+}
+
+const MetricCard: React.FC<MetricCardProps> = ({ label, value, threshold, status, progress }) => (
+  <div className={`metric-card metric-card--${status}`}>
+    <span className="metric-card__label">{label}</span>
+    <span className="metric-card__value">{value}</span>
+    <span className="metric-card__threshold">{threshold}</span>
+    <div className="metric-card__bar">
+      <div
+        className="metric-card__bar-fill"
+        style={{ width: `${Math.min(progress, 100)}%` }}
+      />
+    </div>
+  </div>
+);

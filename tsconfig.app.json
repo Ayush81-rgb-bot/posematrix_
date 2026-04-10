@@ -1,0 +1,43 @@
+import { useState, useCallback, useRef } from 'react';
+
+interface UseCameraResult {
+  isStreaming: boolean;
+  cameraError: string | null;
+  startCamera: (videoEl: HTMLVideoElement) => Promise<void>;
+  stopCamera: () => void;
+}
+
+export function useCamera(): UseCameraResult {
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const startCamera = useCallback(async (videoEl: HTMLVideoElement) => {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: false,
+      });
+      streamRef.current = stream;
+      videoEl.srcObject = stream;
+      await videoEl.play();
+      setIsStreaming(true);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.name === 'NotAllowedError'
+          ? 'Camera access denied. Please allow camera permissions and refresh the page.'
+          : 'Could not access camera. Please ensure a camera is connected.';
+      setCameraError(message);
+      setIsStreaming(false);
+    }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setIsStreaming(false);
+  }, []);
+
+  return { isStreaming, cameraError, startCamera, stopCamera };
+}
